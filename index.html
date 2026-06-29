@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>第3回 ICT機器展 2026 ルーレット</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', sans-serif;
+    background: linear-gradient(135deg, #e8f4fd 0%, #d0e8f7 50%, #b8dcf0 100%);
+    color: #1a3a5c;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 100vh;
+    padding: 20px 10px;
+    overflow-x: hidden;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 8px;
+  }
+  .header .univ-name {
+    font-size: 0.85rem;
+    color: #2a6cb6;
+    letter-spacing: 0.15em;
+    margin-bottom: 2px;
+  }
+  .header .event-title {
+    font-size: 1.5rem;
+    font-weight: 900;
+    color: #1a5da6;
+    line-height: 1.3;
+  }
+  .header .event-title .num {
+    font-size: 2rem;
+    color: #0d7cc4;
+  }
+  .header .event-subtitle {
+    font-size: 0.8rem;
+    color: #4a8bc2;
+    margin-top: 4px;
+    letter-spacing: 0.05em;
+  }
+  .header .campaign {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 5px 18px;
+    background: linear-gradient(135deg, #f7c948, #f5a623);
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: bold;
+    border-radius: 20px;
+    box-shadow: 0 2px 8px rgba(245,166,35,0.3);
+  }
+
+  .stars-deco {
+    position: fixed;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .star {
+    position: absolute;
+    color: rgba(42,108,182,0.12);
+    font-size: 2rem;
+  }
+  .star:nth-child(1) { top: 5vh; left: 5vw; font-size: 1.5rem; }
+  .star:nth-child(2) { top: 15vh; right: 8vw; font-size: 2.5rem; }
+  .star:nth-child(3) { bottom: 20vh; left: 10vw; font-size: 1.8rem; }
+  .star:nth-child(4) { bottom: 10vh; right: 5vw; font-size: 2rem; }
+  .star:nth-child(5) { top: 50vh; left: 2vw; font-size: 1.2rem; }
+
+  .roulette-container {
+    position: relative;
+    width: 320px;
+    height: 320px;
+    margin: 12px 0 20px;
+    z-index: 1;
+  }
+  .pointer {
+    position: absolute;
+    top: -16px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 14px solid transparent;
+    border-right: 14px solid transparent;
+    border-top: 28px solid #f5a623;
+    z-index: 10;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+  }
+  canvas {
+    width: 320px;
+    height: 320px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 6px #1a5da6, 0 0 30px rgba(26,93,166,0.25);
+  }
+
+  .btn {
+    font-size: 1.4rem;
+    padding: 16px 60px;
+    border: none;
+    border-radius: 50px;
+    background: linear-gradient(135deg, #1a5da6, #0d7cc4);
+    color: #fff;
+    font-weight: bold;
+    cursor: pointer;
+    touch-action: manipulation;
+    box-shadow: 0 4px 15px rgba(26,93,166,0.35);
+    transition: transform 0.1s;
+    z-index: 1;
+    letter-spacing: 0.1em;
+  }
+  .btn:active { transform: scale(0.95); }
+  .btn:disabled { opacity: 0.5; }
+
+  .result {
+    margin-top: 20px;
+    font-size: 2rem;
+    font-weight: bold;
+    min-height: 3rem;
+    text-align: center;
+    z-index: 1;
+  }
+  .win {
+    color: #f5a623;
+    text-shadow: 0 0 15px rgba(245,166,35,0.5);
+  }
+  .lose { color: #7a9cbc; }
+
+  @keyframes pop {
+    0% { transform: scale(0.5); opacity: 0; }
+    70% { transform: scale(1.15); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .result.show { animation: pop 0.4s ease-out; }
+
+  .prize-info {
+    margin-top: 16px;
+    text-align: center;
+    font-size: 0.85rem;
+    color: #4a8bc2;
+    z-index: 1;
+    background: rgba(255,255,255,0.6);
+    padding: 10px 20px;
+    border-radius: 12px;
+    max-width: 320px;
+  }
+  .prize-info .prize-title {
+    font-weight: bold;
+    color: #1a5da6;
+    margin-bottom: 4px;
+    font-size: 0.9rem;
+  }
+
+  .footer {
+    margin-top: auto;
+    padding-top: 16px;
+    padding-bottom: 8px;
+    text-align: center;
+    font-size: 0.7rem;
+    color: #7a9cbc;
+    z-index: 1;
+  }
+
+  /* confetti */
+  .confetti-container {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 100;
+    overflow: hidden;
+  }
+  .confetti {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    opacity: 0;
+  }
+  @keyframes confetti-fall {
+    0% { transform: translateY(-10px) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stars-deco">
+  <span class="star">✦</span>
+  <span class="star">★</span>
+  <span class="star">✦</span>
+  <span class="star">★</span>
+  <span class="star">✦</span>
+</div>
+
+<div class="header">
+  <div class="univ-name">星 薬 科 大 学</div>
+  <div class="event-title">第<span class="num">3</span>回 ICT機器展 <span style="font-size:1.1rem;">2026</span></div>
+  <div class="event-subtitle">アンケートに答えて当てよう！</div>
+  <div class="campaign">ICTグッズ プレゼント抽選</div>
+</div>
+
+<div class="roulette-container">
+  <div class="pointer"></div>
+  <canvas id="wheel" width="640" height="640"></canvas>
+</div>
+
+<button class="btn" id="spinBtn" ontouchstart="">スタート</button>
+<div class="result" id="result"></div>
+
+<div class="prize-info">
+  <div class="prize-title">景品例</div>
+  電源タップ ／ LANケーブル ／ その他ICTグッズ
+</div>
+
+<div class="footer">
+  2026年7月8日（水）10:00〜16:00 ／ 第二新館1階 第1実習室<br>
+  主催：教育設備整備WG ／ 情報企画室
+</div>
+
+<div class="confetti-container" id="confettiContainer"></div>
+
+<script>
+const canvas = document.getElementById('wheel');
+const ctx = canvas.getContext('2d');
+const btn = document.getElementById('spinBtn');
+const resultEl = document.getElementById('result');
+
+const WIN_PROB = 0.25;
+
+const segments = [
+  { label: 'あたり',  color: '#f5a623', textColor: '#fff' },
+  { label: 'はずれ',  color: '#ffffff', textColor: '#7a9cbc' },
+  { label: 'はずれ',  color: '#d0e8f7', textColor: '#4a7aaa' },
+  { label: 'はずれ',  color: '#ffffff', textColor: '#7a9cbc' },
+  { label: 'あたり',  color: '#f5a623', textColor: '#fff' },
+  { label: 'はずれ',  color: '#d0e8f7', textColor: '#4a7aaa' },
+  { label: 'はずれ',  color: '#ffffff', textColor: '#7a9cbc' },
+  { label: 'はずれ',  color: '#d0e8f7', textColor: '#4a7aaa' },
+];
+// あたり: 2/8 = 25%
+
+const segAngle = (2 * Math.PI) / segments.length;
+let currentAngle = 0;
+let spinning = false;
+
+function drawWheel(angle) {
+  const cx = canvas.width / 2;
+  const cy = canvas.height / 2;
+  const r = cx - 6;
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // outer ring
+  ctx.beginPath();
+  ctx.arc(cx, cy, r + 4, 0, 2 * Math.PI);
+  ctx.fillStyle = '#1a5da6';
+  ctx.fill();
+
+  segments.forEach((seg, i) => {
+    const start = angle + i * segAngle;
+    const end = start + segAngle;
+
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, r, start, end);
+    ctx.closePath();
+    ctx.fillStyle = seg.color;
+    ctx.fill();
+    ctx.strokeStyle = '#b8d4ea';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // star icon for winning segments
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(start + segAngle / 2);
+
+    if (seg.label === 'あたり') {
+      // draw star
+      ctx.fillStyle = 'rgba(255,255,255,0.3)';
+      ctx.font = '36px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('★', r * 0.35, 0);
+    }
+
+    // label
+    ctx.fillStyle = seg.textColor;
+    ctx.font = 'bold 28px -apple-system, Hiragino Sans, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(seg.label, r * 0.62, 0);
+    ctx.restore();
+  });
+
+  // center circle
+  ctx.beginPath();
+  ctx.arc(cx, cy, 38, 0, 2 * Math.PI);
+  ctx.fillStyle = '#1a5da6';
+  ctx.fill();
+
+  // center text
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 16px -apple-system, Hiragino Sans, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('ICT', cx, cy - 8);
+  ctx.font = 'bold 12px -apple-system, Hiragino Sans, sans-serif';
+  ctx.fillText('機器展', cx, cy + 10);
+}
+
+function getSegmentAtTop(angle) {
+  const pointerAngle = 1.5 * Math.PI;
+  const norm = ((pointerAngle - angle) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+  return Math.floor(norm / segAngle) % segments.length;
+}
+
+function showConfetti() {
+  const container = document.getElementById('confettiContainer');
+  container.innerHTML = '';
+  const colors = ['#f5a623', '#1a5da6', '#0d7cc4', '#f7c948', '#4a8bc2', '#fff'];
+  for (let i = 0; i < 60; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.style.left = Math.random() * 100 + '%';
+    c.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+    c.style.width = (6 + Math.random() * 8) + 'px';
+    c.style.height = (6 + Math.random() * 8) + 'px';
+    c.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+    c.style.animation = `confetti-fall ${1.5 + Math.random() * 2}s ease-out ${Math.random() * 0.5}s forwards`;
+    container.appendChild(c);
+  }
+  setTimeout(() => { container.innerHTML = ''; }, 4000);
+}
+
+function spin() {
+  if (spinning) return;
+  spinning = true;
+  btn.disabled = true;
+  resultEl.textContent = '';
+  resultEl.className = 'result';
+
+  const isWin = Math.random() < WIN_PROB;
+
+  const winIndices = [];
+  const loseIndices = [];
+  segments.forEach((s, i) => {
+    if (s.label === 'あたり') winIndices.push(i);
+    else loseIndices.push(i);
+  });
+
+  const targetIndices = isWin ? winIndices : loseIndices;
+  const targetIdx = targetIndices[Math.floor(Math.random() * targetIndices.length)];
+
+  const targetCenter = targetIdx * segAngle + segAngle / 2;
+  const targetAngle = 1.5 * Math.PI - targetCenter;
+  const fullSpins = 5 + Math.floor(Math.random() * 3);
+  const totalRotation = fullSpins * 2 * Math.PI + ((targetAngle - currentAngle) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+
+  const duration = 4000 + Math.random() * 1000;
+  const startAngle = currentAngle;
+  const startTime = performance.now();
+
+  function animate(now) {
+    const elapsed = now - startTime;
+    const t = Math.min(elapsed / duration, 1);
+    const ease = 1 - Math.pow(1 - t, 3);
+    currentAngle = startAngle + totalRotation * ease;
+    drawWheel(currentAngle);
+
+    if (t < 1) {
+      requestAnimationFrame(animate);
+    } else {
+      currentAngle = currentAngle % (2 * Math.PI);
+      spinning = false;
+      btn.disabled = false;
+
+      const landed = getSegmentAtTop(currentAngle);
+      const won = segments[landed].label === 'あたり';
+
+      if (won) {
+        resultEl.textContent = '🎉 あたり！おめでとう！';
+        resultEl.className = 'result show win';
+        showConfetti();
+      } else {
+        resultEl.textContent = 'はずれ…また挑戦してね';
+        resultEl.className = 'result show lose';
+      }
+    }
+  }
+
+  requestAnimationFrame(animate);
+}
+
+btn.addEventListener('click', spin);
+drawWheel(currentAngle);
+</script>
+</body>
+</html>
