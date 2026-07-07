@@ -269,19 +269,19 @@ const ctx = canvas.getContext('2d');
 const btn = document.getElementById('spinBtn');
 const resultEl = document.getElementById('result');
 
-const WIN_PROB = 0.25;
+const WIN_PROB = 0.5;
 
 const segments = [
   { label: 'あたり',  color: '#f5a623', textColor: '#ffffff' },
   { label: 'はずれ',  color: '#ffffff', textColor: '#6b8fb0' },
+  { label: 'あたり',  color: '#f5a623', textColor: '#ffffff' },
   { label: 'はずれ',  color: '#d0e8f7', textColor: '#3d6f9e' },
+  { label: 'あたり',  color: '#f5a623', textColor: '#ffffff' },
   { label: 'はずれ',  color: '#ffffff', textColor: '#6b8fb0' },
   { label: 'あたり',  color: '#f5a623', textColor: '#ffffff' },
   { label: 'はずれ',  color: '#d0e8f7', textColor: '#3d6f9e' },
-  { label: 'はずれ',  color: '#ffffff', textColor: '#6b8fb0' },
-  { label: 'はずれ',  color: '#d0e8f7', textColor: '#3d6f9e' },
 ];
-// あたり: 2/8 = 25%
+// あたり: 4/8 = 50%
 
 const segAngle = (2 * Math.PI) / segments.length;
 let currentAngle = 0;
@@ -318,13 +318,13 @@ function drawWheel(angle) {
     ctx.translate(cx, cy);
     ctx.rotate(start + segAngle / 2);
 
-    // faint star behind label on winning segments
+    // star on winning segments (between hub and label, no overlap)
     if (seg.label === 'あたり') {
       ctx.save();
-      ctx.translate(r * 0.58, 0);
+      ctx.translate(r * 0.33, 0);
       ctx.rotate(Math.PI / 2);
-      ctx.fillStyle = 'rgba(255,255,255,0.30)';
-      ctx.font = '110px sans-serif';
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.font = '40px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('★', 0, 0);
